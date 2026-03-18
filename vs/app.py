@@ -12,7 +12,7 @@ from utils.scene_description import SceneDescriber
 
 app = Flask(__name__)
 
-# --- PHASE 18: GPU Diagnostics & Setup ---
+# --- PHASE 18: GPU Diagnostics & Setup ---    
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 # Performance Optimization
