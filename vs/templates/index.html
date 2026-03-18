@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Intelligent Blind Assistance System</title>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0f0f0f;
+            --accent-color: #00ffcc;
+            --high-risk: #ff3b3b;
+            --med-risk: #ffaa00;
+            --card-bg: rgba(20, 20, 20, 0.7);
+            --transition: all 0.3s ease;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            color: #ffffff;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+            transition: var(--transition);
+        }
+
+        /* --- PHASE 4: Modern Header --- */
+        header {
+            text-align: center;
+            padding: 40px 20px 20px;
+            background: linear-gradient(180deg, rgba(0, 255, 204, 0.1) 0%, transparent 100%);
+        }
+
+        .main-title {
+            font-size: clamp(1.8rem, 5vw, 3rem);
+            font-weight: 800;
+            background: linear-gradient(90deg, #fff 0%, var(--accent-color) 50%, #fff 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 30px rgba(0, 255, 204, 0.3);
+            letter-spacing: -1px;
+            margin-bottom: 5px;
+        }
+
+        .subtitle {
+            font-size: clamp(0.9rem, 2vw, 1.2rem);
+            color: #888;
+            font-weight: 400;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        /* --- PHASE 2: Large Video Feed --- */
+        .viewport-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            flex-grow: 1;
+        }
+
+        .video-wrapper {
+            position: relative;
+            width: 90vw;
+            aspect-ratio: 16 / 9;
+            max-height: 85vh;
+            background: #000;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8), 0 0 20px rgba(0, 255, 204, 0.1);
+            border: 1px solid rgba(0, 255, 204, 0.2);
+            transition: var(--transition);
+        }
+
+        #processed-frame {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        /* FPS Badge */
+        #fps-badge {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(10px);
+            padding: 6px 12px;
+            border-radius: 50px;
+            font-family: monospace;
+            font-size: 0.85rem;
+            color: var(--accent-color);
+            border: 1px solid rgba(0, 255, 204, 0.3);
+            z-index: 5;
+        }
+
+        /* Overlay Splash */
+        #overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(15, 15, 15, 0.9);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            backdrop-filter: blur(5px);
+        }
+
+        #start-btn {
+            background: var(--accent-color);
+            color: #000;
+            border: none;
+            padding: 20px 45px;
+            font-size: 1.4rem;
+            font-weight: 800;
+            border-radius: 15px;
+            cursor: pointer;
+            box-shadow: 0 0 30px rgba(0, 255, 204, 0.4);
+            transition: var(--transition);
+        }
+
+        #start-btn:hover {
+            transform: translateY(-5px);
+            filter: brightness(1.1);
+        }
+
+        /* --- PHASE 5: Information Panel --- */
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            width: 90vw;
+            margin: 0 auto 40px;
+        }
+
+        .card {
+            background: var(--card-bg);
+            backdrop-filter: blur(10px);
+            padding: 25px;
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            transition: var(--transition);
+        }
+
+        .card:hover {
+            border-color: rgba(0, 255, 204, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .card .title {
+            color: var(--accent-color);
+            font-weight: 800;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .status-indicator {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #ff3b3b;
+            /* Defaults to red */
+            box-shadow: 0 0 10px rgba(255, 59, 59, 0.5);
+        }
+
+        .status-active .status-indicator {
+            background: var(--accent-color);
+            box-shadow: 0 0 10px rgba(0, 255, 204, 0.5);
+        }
+
+        .content {
+            font-size: 1.1rem;
+            line-height: 1.6;
+            color: #ddd;
+        }
+
+        /* Scene Card specific */
+        #scene-text {
+            font-style: italic;
+            color: #fff;
+        }
+
+        /* Alerts list */
+        .alert-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        /* --- PHASE 6: Mobile Optimizations --- */
+        @media (max-width: 768px) {
+            .video-wrapper {
+                width: 100vw;
+                border-radius: 0;
+                aspect-ratio: 16/10;
+                /* Slightly taller for mobile comfort */
+            }
+
+            .dashboard {
+                grid-template-columns: 1fr;
+                width: 95vw;
+            }
+
+            header {
+                padding: 30px 10px 10px;
+            }
+        }
+
+        video,
+        canvas {
+            display: none;
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <h1 class="main-title">Intelligent Blind Assistance System</h1>
+        <p class="subtitle">Real-time AI Vision + Scene Understanding</p>
+    </header>
+
+    <div class="viewport-container" id="main-ui">
+        <div class="video-wrapper">
+            <div id="fps-badge">FPS: --</div>
+
+            <!-- Splash Screen -->
+            <div id="overlay">
+                <button id="start-btn">INITIALIZE AI</button>
+                <p style="margin-top: 20px; color: #666; font-weight: 600;">ENABLING NEURAL VISION ENGINE</p>
+            </div>
+
+            <img id="processed-frame" src="" alt="Neural Feed Offline">
+
+            <video id="video-input" autoplay playsinline></video>
+            <canvas id="canvas-output" width="640" height="480"></canvas>
+        </div>
+    </div>
+
+    <div class="dashboard">
+        <!-- Status Card -->
+        <div class="card" id="status-card">
+            <div class="title">
+                <div class="status-indicator"></div>
+                Engine Status
+            </div>
+            <div class="content" id="status-text">Neural Core: Offline</div>
+        </div>
+
+        <!-- Detection Card -->
+        <div class="card">
+            <div class="title">📋 Active Detections</div>
+            <div class="content" id="alert-display">Looking for objects...</div>
+        </div>
+
+        <!-- Scene Card -->
+        <div class="card">
+            <div class="title">🌍 Scene Context</div>
+            <div class="content" id="scene-text">Waiting for vision analysis...</div>
+        </div>
+    </div>
+
+    <script>
+        const video = document.getElementById('video-input');
+        const canvas = document.getElementById('canvas-output');
+        const img = document.getElementById('processed-frame');
+        const startBtn = document.getElementById('start-btn');
+        const overlay = document.getElementById('overlay');
+        const fpsBadge = document.getElementById('fps-badge');
+
+        const statusText = document.getElementById('status-text');
+        const statusCard = document.getElementById('status-card');
+        const alertDisplay = document.getElementById('alert-display');
+        const sceneText = document.getElementById('scene-text');
+
+        const ctx = canvas.getContext('2d');
+
+        let lastAlertTime = 0;
+        let lastSceneDesc = "";
+        const ALERT_COOLDOWN = 4000;
+        let isProcessing = false;
+        let lastFrameTime = Date.now();
+        let frameCount = 0;
+
+        // --- Start System ---
+        startBtn.onclick = () => {
+            overlay.style.opacity = '0';
+            setTimeout(() => overlay.style.display = 'none', 300);
+            statusCard.classList.add('status-active');
+            statusText.innerText = "Neural Core: Active [CUDA Optimized]";
+            initCamera();
+        };
+
+        function speak(text, priority = false) {
+            if (!text) return;
+            const now = Date.now();
+            if (!priority && (now - lastAlertTime < ALERT_COOLDOWN)) return;
+
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.rate = 1.0;
+            utterance.pitch = 0.9; // Slightly lower for professional feel
+            window.speechSynthesis.speak(utterance);
+            if (!priority) lastAlertTime = now;
+        }
+
+        async function initCamera() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: {
+                        facingMode: 'environment',
+                        width: { ideal: 1280 }, // PHASE 7: High Res Target
+                        height: { ideal: 720 }
+                    }
+                });
+                video.srcObject = stream;
+                video.onloadedmetadata = () => {
+                    canvas.width = video.videoWidth;
+                    canvas.height = video.videoHeight;
+                    video.play();
+                    processLoop();
+                };
+            } catch (err) {
+                statusText.innerText = "Engine Error: Camera Failed";
+                statusCard.classList.remove('status-active');
+                alert("Camera error: " + err.message);
+            }
+        }
+
+        async function processLoop() {
+            if (isProcessing) {
+                requestAnimationFrame(processLoop);
+                return;
+            }
+
+            isProcessing = true;
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+            // Phase 10: JPEG Compression for transmission
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.6);
+            const base64Data = dataUrl.split(',')[1];
+
+            try {
+                const response = await fetch('/process_frame', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ image: base64Data })
+                });
+
+                if (response.ok) {
+                    const result = await response.json();
+                    if (result.image) {
+                        img.src = 'data:image/jpeg;base64,' + result.image;
+                    }
+                    if (result.alert) {
+                        alertDisplay.innerText = result.alert;
+                        alertDisplay.style.color = '#ff3b3b';
+                        speak(result.alert);
+                    } else if (alertDisplay.innerText !== "Clear Path Detected") {
+                        alertDisplay.innerText = "Clear Path Detected";
+                        alertDisplay.style.color = '#00ffcc';
+                    }
+
+                    if (result.scene && result.scene !== lastSceneDesc) {
+                        lastSceneDesc = result.scene;
+                        sceneText.innerText = result.scene;
+                        speak(result.scene, true); // Priority speak
+                    }
+                }
+            } catch (err) {
+                console.error("Transmission Error:", err);
+            }
+
+            // FPS Tracking
+            frameCount++;
+            const now = Date.now();
+            if (now - lastFrameTime >= 1000) {
+                fpsBadge.innerText = `FPS: ${frameCount}`;
+                frameCount = 0;
+                lastFrameTime = now;
+            }
+
+            isProcessing = false;
+            requestAnimationFrame(processLoop);
+        }
+    </script>
+</body>
+
+</html>
